@@ -1,0 +1,3 @@
+pygame-ce==2.5.8
+moderngl==6.0.1b5
+./ottosim

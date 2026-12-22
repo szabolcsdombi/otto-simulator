@@ -1,5 +1,4 @@
 .vscode
-node_modules
 build
 
 __pycache__
@@ -7,13 +6,7 @@ __pycache__
 *.pyc
 *.pyd
 *.so
-
-dist/*.js
-dist/*.txt
-dist/*.whl
-dist/*.zip
-dist/*.json
-dist/*.wasm
+*.whl
 
 *.blend*
 *.log

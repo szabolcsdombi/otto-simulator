@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Otto Simulator</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #222; }
+    canvas { position: fixed; inset: 0; margin: auto; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); display: block; }
+    #status { position: fixed; inset: 0; margin: auto; height: 1em; color: #fff; font: 48px sans-serif; text-align: center; user-select: none; }
+  </style>
+</head>
+<body>
+  <img src="https://t.dombi.dev/t.svg?for=otto-simulator" alt="">
+  <canvas id="canvas" width="1920" height="1080"></canvas>
+  <div id="status">Loading...</div>
+  <script type="module">
+    import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v314.0.3/full/pyodide.mjs';
+    const status = document.getElementById('status');
+    try {
+      const pyodide = await loadPyodide();
+      await pyodide.loadPackage('micropip');
+      const wheels = (await (await fetch('wheels.txt')).text()).trim().split('\n').filter(Boolean);
+      await pyodide.pyimport('micropip').install([...wheels.map((name) => new URL(name, document.baseURI).href), 'pgweb==0.9.3', 'moderngl==6.0.1b5']);
+      pyodide.unpackArchive(await (await fetch('app.zip')).arrayBuffer(), 'zip');
+
+      const canvas = document.getElementById('canvas');
+      const gl = canvas.getContext('webgl2', { antialias: false });
+      eval(pyodide.pyimport('pgweb')._extern_js)(pyodide, canvas);
+      pyodide._module.mergeLibSymbols(eval(pyodide.pyimport('moderngl')._extern_gl)(pyodide._module, gl));
+
+      pyodide.runPython(pyodide.FS.readFile('main.py', { encoding: 'utf8' }), { filename: 'main.py' });
+      const app = pyodide.pyimport('app');
+      status.remove();
+
+      const step = 1000 / 60;
+      let last = performance.now();
+      let pending = 0;
+      const loop = (time) => {
+        pending = Math.min(pending + Math.max(time - last, 0), step * 2);
+        last = time;
+        if (pending >= step - 1) {
+          pending = Math.max(pending - step, 0);
+          app.frame();
+        }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  </script>
+</body>
+</html>
